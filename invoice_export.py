@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import date
 
 CURRENCIES=('USD','CNY','JPY','EUR','AUD','KRW')
-HEADERS=['프로젝트 코드','아이템코드','아이템항번','청구처코드','세금계산서일자(증빙/매출일)','청구금액','청구내역','수금조건','청구유형']
+HEADERS=['프로젝트 코드','아이템코드','아이템항번','청구처코드','세금계산서일자(증빙/매출일)','청구 금액','청구내역','수금조건','청구유형']
 
 def setup(conn):
     conn.executescript('''
