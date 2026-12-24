@@ -1,0 +1,188 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PMO Manager</title><link rel="stylesheet" href="/app.css?v=2.81"></head><body>
+<div class="shell"><aside class="sidebar" id="app-sidebar"><div class="sidebar-head"><div class="brand"><div class="brand-mark">P</div><div><strong>PMO Manager</strong><small>Billing workspace</small></div></div><button type="button" class="sidebar-toggle" id="sidebar-toggle" title="사이드바 접기" aria-label="사이드바 접기" aria-expanded="true">❮</button></div><div class="sidebar-scroll"><nav>
+<div class="nav-label">청구 업무 순서</div>
+<button class="nav nav-flow" data-tab="monthly" title="1. Monthly 등록"><span>1</span> Monthly 등록</button>
+<button class="nav nav-flow" data-tab="statement" title="2. 청구서 생성"><span>2</span> 청구서 생성</button>
+<button class="nav nav-flow" data-tab="sales-export" title="3. 매출일괄 업로드"><span>3</span> 매출일괄 업로드</button>
+<div class="nav-label">조회 · 현황</div>
+<button class="nav active" data-tab="overview" title="대시보드"><span>▦</span> 대시보드</button>
+<button class="nav" data-tab="billing-tracker" title="청구 진행현황"><span>☷</span> 청구 진행현황</button>
+<button class="nav" data-tab="quarterly" title="해외 예상 청구액"><span>⇄</span> 해외 예상 청구액</button>
+<button class="nav" data-tab="annual" title="연간 청구현황"><span>▤</span> 연간 청구현황</button>
+<div class="nav-label">일정 · 설정</div>
+<button class="nav" data-tab="calendar" title="업무 캘린더"><span>▣</span> 업무 캘린더</button>
+<button class="nav" data-tab="notes" title="업무 메모"><span>✎</span> 업무 메모</button>
+<button type="button" class="nav settings-nav-toggle" id="settings-nav-toggle" title="설정" aria-expanded="false"><span>⚙</span> 설정 <span class="nav-chevron">▾</span></button>
+<div class="settings-subnav hidden" id="settings-subnav">
+<button class="nav nav-sub" data-tab="entity-settings"><span>☷</span> 법인 설정</button>
+<button class="nav nav-sub" data-tab="app-settings"><span>◐</span> 화면 설정</button>
+<button class="nav nav-sub" data-tab="history"><span>↺</span> 로그 · 변경 이력</button>
+</div></nav></div><div class="sidebar-foot"><span class="status-dot"></span> 이 PC에만 저장<br><small>Python · SQLite · 브라우저</small></div></aside>
+<main class="main"><header class="top"><div><div class="eyebrow">PMO / OPERATIONS</div><h1 id="page-title">업무 대시보드</h1><p id="page-subtitle">청구 일정과 Monthly 현황을 한곳에서 관리합니다.</p></div><div class="top-actions"><span id="today"></span></div></header><div id="toast" role="status" aria-live="polite"></div>
+<section id="tab-overview" class="tab active">
+<div class="dashboard-metrics">
+ <button class="metric dashboard-metric" id="dash-today-link" type="button"><span>금일 미완료 업무</span><strong id="dash-today-count">—</strong><small id="dash-today-hint">오늘 일정 · 업무 메모</small></button>
+ <button class="metric dashboard-metric" id="dash-week-link" type="button"><span>금주 미완료 업무</span><strong id="dash-week-count">—</strong><small id="dash-week-range">월~일 기준</small></button>
+ <button class="metric dashboard-metric" id="dash-open-link" type="button"><span>이번 달 미청구 법인</span><strong id="dash-open-count">—</strong><small id="dash-open-hint">청구 대상 중 완료 전</small></button>
+ <div class="metric"><span>이번 달 청구 완료</span><strong id="dash-done-count">—</strong><small>전체 계열사</small></div>
+</div>
+<div class="two-grid dashboard-grid">
+ <article class="panel"><div class="panel-header"><div><h2>금일 업무</h2><p id="dash-today-date">오늘 처리할 업무를 확인하세요.</p></div><button type="button" class="btn ghost" data-go="calendar">캘린더 보기 →</button></div><div id="dash-today-list" class="stack"></div></article>
+ <article class="panel"><div class="panel-header"><div><h2>금주 업무</h2><p>이번 주의 미완료 일정과 업무 메모</p></div><button type="button" class="btn ghost" data-go="notes">업무 메모 →</button></div><div id="dash-week-list" class="stack"></div></article>
+</div>
+<article class="panel"><div class="panel-header"><div><h2>이번 달 미청구·미완료 법인</h2><p>기본 청구주기 및 법인별 예외 설정을 적용합니다. 완료 상태가 아니면 표시됩니다.</p></div><button type="button" class="btn ghost" id="dash-open-all">청구 진행현황 →</button></div><div id="dash-open-warning" class="warning hidden"></div><div class="table-wrap dashboard-billing-wrap"><table class="dashboard-billing-table"><thead><tr><th>계열사 / 법인</th><th>구분</th><th>청구 대상월</th><th>진행 상태</th><th>실제 발행 확인</th><th>특이사항</th></tr></thead><tbody id="dash-open-table"></tbody></table></div><div id="dash-open-footer" class="dashboard-footer"></div></article>
+<div class="dashboard-footer"><span id="dash-refresh-time">—</span><button id="dash-refresh" class="btn outline" type="button">대시보드 새로고침</button></div>
+</section>
+<section id="tab-monthly" class="tab">
+<article class="panel"><div class="section-heading"><div><h2>Monthly 일괄 등록</h2><p>회사와 기간을 지정하면 YYYY.MM / YY.MM / YYYYMM 시트를 읽고 기존 DB와 비교합니다.</p></div><span class="pill">C · U · D 비교</span></div>
+<div class="import-grid v2-grid">
+<label class="field">회사 선택<select id="import-client"><option value="화학">LG화학</option><option value="엔솔">에너지솔루션</option><option value="이노텍">LG이노텍</option><option value="전자">LG전자</option><option value="마그나">LG마그나</option><option value="LX판토스">LX판토스</option><option value="LX세미콘">LX세미콘</option><option value="LX인터내셔널">LX인터내셔널</option><option value="MMA">MMA</option></select></label>
+<label class="field">시작 연월<input id="import-start" type="month"></label>
+<label class="field">종료 연월<input id="import-end" type="month"></label>
+<label class="field hidden" id="electron-row-field">LG전자 마지막 법인 행 (시작 3행 고정)<input id="import-electron-last-row" type="number" min="3" max="10000" step="1" value="111"><small>3행부터 입력한 행까지 읽습니다. 아래의 집계·기타 데이터는 무시합니다.</small></label>
+<label class="field">Monthly Excel 파일<span class="file-drop"><input id="excel-file" type="file" accept=".xlsx,.xlsm"><span id="filename">파일을 선택해 주세요 (.xlsx / .xlsm)</span></span></label>
+<button id="preview-btn" class="btn primary align-bottom">기간 전체 읽고 비교</button>
+</div>
+<div class="help">회사별 Monthly 매핑: 화학 B4 회사코드 / C 회사명 / P·Q·R·S 금액; 에너지솔루션 A3 지역 / C 회사코드 / D 회사명 / Q 구독료 / R 할인 후 구독료 / S 부가서비스 / T 총액; 이노텍 B4 회사코드 / P 회사명 / K 구독료·L 부가서비스·M 총액(할인 없음); <b>전자 B3 지역 / C3 회사코드·회사명 / L 구독료·M 할인·N 부가서비스·P 총액</b>. 전자는 마지막 행을 수동 지정하고(기본 111행), 마그나는 별도 Monthly 파일의 B3부터 회사코드 빈 행까지 읽습니다. LX판토스 시트명 YYYYMM, 그 외 추가 회사는 YYYY.MM 형식입니다. LX 세 회사의 W는 할인 전, X는 할인 후 구독료이며 Y 특화 SM을 별도로 보관합니다. 마그나는 A 지역, B 코드/회사명, K 구독료, L 할인 후 구독료, M 부가서비스, N 특화 SM, O 총액입니다. MMA는 P 구독료, Q 특화 SM, R 부가서비스, S 총액입니다. 없는 월 시트는 건너뜁니다. 화학 T4만 본사합산 검증합니다.</div>
+</article>
+<div id="preview-area" class="hidden"><article class="panel">
+<div class="panel-header"><div><h2>기간별 변경 미리보기</h2><p id="preview-description"></p></div><div id="preview-badges" class="badge-row"></div></div>
+<div id="import-warnings"></div><div id="preview-months" class="month-summary"></div>
+<div class="table-wrap preview-table"><table><thead><tr><th>대상월 / 법인</th><th>구독료</th><th>부가서비스</th><th>할인</th><th>특화 SM</th><th>총액</th><th>본사청구</th><th>상태</th></tr></thead><tbody id="preview-body"></tbody></table></div>
+<div class="action-row"><span>삭제 건은 실제 DB에서 삭제되며 변경 이력에 남습니다. 등록 전 반드시 확인하세요.</span><button id="import-btn" class="btn primary">CUD 변경 승인 및 등록</button></div>
+</article></div>
+<div class="flow-next"><button type="button" class="btn outline" data-go="statement">다음: 청구서 생성 →</button></div>
+</section>
+
+<section id="tab-quarterly" class="tab">
+<article class="panel"><div class="section-heading"><div><h2>해외 예상 청구액 · 분기 / 반기 / 연간</h2><p>법인별로 예상분 포함 / 실사용분만 청구를 선택하고 구간별 환율로 예상 외화 금액을 계산합니다. 법인별 USD·CNY·JPY·EUR·AUD 환율을 적용하며 KRW는 환산하지 않습니다.</p></div><span class="pill">해외 법인만 체크</span></div>
+<div class="filters">
+<label class="field">회사<select id="q-client"><option value="화학">LG화학</option><option value="엔솔">에너지솔루션</option><option value="이노텍">LG이노텍</option><option value="전자">LG전자</option><option value="마그나">LG마그나</option><option value="LX판토스">LX판토스</option><option value="LX세미콘">LX세미콘</option><option value="LX인터내셔널">LX인터내셔널</option><option value="MMA">MMA</option></select></label>
+<label class="field">기준연도<input id="q-year" type="number" min="2020" max="2100"></label>
+<label class="field">청구주기<select id="q-cycle"><option value="quarter">분기 (3개월)</option><option value="half">반기 (6개월)</option><option value="year">연간 (12개월)</option></select></label>
+<label class="field">청구회차<select id="q-term"></select></label>
+<button id="q-refresh" class="btn outline" style="align-self:end">조회</button>
+</div>
+<div class="help">금액 기준: 회사별 Monthly Total열(화학 S, 에너지솔루션 T, 이노텍 M, 전자 P) = KRW 가정. 4분기 예상분 포함: 9월 실사용 − 8월(9월 예상) + 10월 실사용 + 11월 실사용 × 2. 실사용분만: 9월 + 10월 + 11월 실사용. 법인별 산정방식을 표에서 선택해 저장하세요. 분기별 법인별 통화로 환산하며, 서로 다른 통화끼리는 합산하지 않습니다. JPY는 은행 고시 단위(100엔)를 반영합니다.</div>
+<div class="section-heading" style="margin:20px 0 8px"><h2>구간별 적용 환율</h2><a class="btn outline" href="https://www.kebhana.com/cont/mall/mall15/mall1501/index.jsp" target="_blank" rel="noopener noreferrer">하나은행 환율 확인</a></div>
+<div id="q-rates" class="q-rate-grid"></div>
+<div class="help">중간 구간은 3/31 · 6/30 · 9/30 말일을 기본 표시하며, 마지막 구간은 실제 청구일을 입력합니다. 조회일이 휴일이면 은행 고시 기준에 맞춰 날짜를 직접 수정해 주세요. 하나은행 자동조회는 공식 웹 조회 페이지의 응답 구조에 의존하며, 네트워크 차단 또는 검증 실패 시 수동 입력을 이용하세요. 저장 전에 날짜·회차·환율을 확인하세요.</div>
+<div id="q-warning" class="warning hidden" style="margin-top:12px"></div><div id="q-summary" class="summary-strip" style="margin-top:16px"></div>
+<div class="table-wrap"><table id="q-table"><thead></thead><tbody></tbody></table></div>
+<div class="help">예상액 확인용 화면입니다. 체크한 법인의 예상 청구액을 통화별로 집계하며, 일부 월 데이터가 없어도 존재하는 항목만 계산합니다. 누락 월과 상세 산식은 Q별 예상 USD 셀에 마우스를 올려 확인하세요. 소급 산식 이외의 별도 조정액·VAT는 반영하지 않습니다.</div>
+</article></section>
+
+<section id="tab-billing-tracker" class="tab">
+<article class="panel">
+  <div class="section-heading"><div><h2>법인별 월간 청구 진행현황</h2><p>Monthly에 등록된 법인을 불러와 청구주기와 발행·발송·완료 상태, 특이사항을 관리합니다.</p></div><button type="button" id="issued-open-modal" class="btn outline">세금계산서 발행 리스트 등록</button></div>
+  <div class="filters tracker-filters">
+    <label class="field">계열사<select id="tracker-client"><option value="화학">LG화학</option><option value="엔솔">에너지솔루션</option><option value="이노텍">LG이노텍</option><option value="전자">LG전자</option><option value="마그나">LG마그나</option><option value="LX판토스">LX판토스</option><option value="LX세미콘">LX세미콘</option><option value="LX인터내셔널">LX인터내셔널</option><option value="MMA">MMA</option></select></label>
+    <label class="field">청구 연월<input type="month" id="tracker-month"></label>
+    <label class="field">표시 범위<select id="tracker-filter"><option value="all" selected>전체 법인</option><option value="due">이번 달 청구 대상</option><option value="open">미완료 청구 대상</option><option value="unconfigured">기본 주기 사용</option></select></label>
+    <button class="btn outline" id="tracker-refresh" style="align-self:end">새로고침</button>
+    <button type="button" class="btn outline" id="tracker-fx-refresh" style="align-self:end">발행일 환율 갱신</button>
+  </div>
+  <div class="help">청구주기는 국내=매월(전월분), 해외=분기(3·6·9·12월)로 자동 지정됩니다. 반기·연간·예외 법인만 별도로 변경하세요. <b>회사코드가 000으로 끝나면 국내(T000·C000·N000 등), 나머지는 해외로 자동 판별합니다.</b> 청구하지 않는 법인은 청구주기를 ‘청구 안 함’으로 지정하고 하단의 변경사항 저장을 누르세요.</div>
+  <div id="tracker-summary" class="summary-strip tracker-summary"></div>
+  <div id="tracker-msg" class="warning hidden"></div>
+  <div class="tracker-status-toolbar"><label class="field">진행 상태 필터<select id="tracker-status-filter"><option value="all">전체 상태</option><option value="pending">미진행</option><option value="preparing">청구 준비</option><option value="review">금액 검토</option><option value="issued">인보이스 발행</option><option value="sent">메일 발송</option><option value="completed">완료</option><option value="hold">보류</option><option value="skip">이번 달 제외</option><option value="not_applicable">청구 안 함</option></select></label><span class="tracker-filter-note">상태를 선택하면 해당 법인만 표시됩니다.</span></div>
+  <div class="table-wrap tracker-table-wrap"><table id="tracker-table"><thead><tr><th>법인</th><th>청구주기 / 설정</th><th>청구 대상</th><th>진행상태</th><th>실제 발행</th></tr></thead><tbody></tbody></table></div><div class="tracker-save-bar" id="tracker-save-bar"><span id="tracker-dirty-label">저장할 변경사항 없음</span><div class="tracker-save-actions"><button type="button" class="btn outline" id="tracker-cancel">변경 취소</button><button type="button" class="btn primary" id="tracker-save" disabled>변경사항 저장</button></div></div>
+  <div class="help">상세조회 금액은 KRW입니다. 실제 발행액과 비교할 때는 발행 리스트 X열의 발행일 기준 하나은행 최초고시 매매기준율로 환산합니다. 청구주기는 전체 청구월에, 진행 상태는 선택한 청구월에 적용됩니다.</div>
+</article></section>
+<section id="tab-sales-export" class="tab"><article class="panel">
+<div class="section-heading"><div><h2>해외 매출일괄 업로드 생성</h2><p>청구서가 만들어진 법인을 골라 매출일괄 업로드 엑셀을 생성합니다.</p></div></div>
+<div class="filters">
+<label class="field">회사<select id="sales-client"><option value="화학">LG화학</option><option value="엔솔">에너지솔루션</option><option value="이노텍">LG이노텍</option><option value="전자">LG전자</option><option value="마그나">LG마그나</option><option value="LX판토스">LX판토스</option><option value="LX세미콘">LX세미콘</option><option value="LX인터내셔널">LX인터내셔널</option><option value="MMA">MMA</option></select></label>
+<label class="field">기준연도<input type="number" id="sales-year" min="2020" max="2100"></label>
+<label class="field">청구주기<select id="sales-cycle"><option value="quarter">분기</option><option value="half">반기</option><option value="year">연간</option></select></label>
+<label class="field">회차<select id="sales-term"></select></label>
+<label class="field">증빙/매출일<input type="date" id="sales-issue-date"></label>
+</div>
+<div class="help">청구월 폴더에 청구서 파일이 있는 법인만 나타납니다. 금액과 환율은 청구서 파일의 값을 사용합니다.</div><div class="help">세금 예외 계산식은 추후 별도 기능으로 반영합니다. 기존 DB의 세금 가산액·특이사항 값은 보존됩니다. 매핑/Monthly/환율이 누락되면 다운로드를 차단합니다.</div>
+<div class="stmt-step"><h3>청구서가 있는 법인 <span id="sales-selected-count" class="pill">0개 선택</span></h3><div class="stmt-step-body">
+<div class="stmt-list-tools"><input id="sales-statement-search" type="search" placeholder="회사명 또는 회사코드 검색" aria-label="청구서 법인 검색" autocomplete="off"><button type="button" class="btn outline" id="sales-select-all">전체 선택</button><button type="button" class="btn outline" id="sales-select-none">선택 해제</button><button type="button" class="btn outline" id="sales-refresh">폴더 새로고침</button></div>
+<div id="sales-statement-list" class="stmt-entity-list" role="group" aria-label="매출일괄 업로드 법인 선택"></div>
+<div id="sales-statement-info" class="subtext"></div></div></div>
+<div class="action-row"><button id="sales-preview-btn" class="btn outline">선택 법인 검증</button><button id="sales-download-btn" class="btn primary">선택 법인 XLSX 다운로드</button></div>
+<div id="sales-preview-result" class="stack"></div>
+</article></section>
+<section id="tab-entity-settings" class="tab"><article class="panel">
+<div class="section-heading"><div><h2>법인별 설정</h2><p>프로젝트코드·통화·아이템항번·청구처코드·청구주기 및 합산청구 그룹 관리</p></div><button type="button" id="entity-open-modal" class="btn outline">법인 설정 Excel 등록</button></div>
+<div class="filters"><label class="field">회사<select id="entity-client"></select></label></div>
+<div class="filters"><label class="field">회사 프로젝트코드<input id="sales-project" placeholder="SharePoint 프로젝트코드"></label><button class="btn outline" id="sales-project-save" style="align-self:end">프로젝트코드 저장</button></div>
+<div class="help">아이템코드: SM-004 / 수금조건: 현금입금 60일 / 청구유형: 분기·반기·연간에 따라 표시 / 청구내역: SINGLEX HR Service Fee for 회사코드(`YY.MM ~ `YY.MM). 매출일괄 업로드는 원화 합계를 그대로 넣지 않고 해당 법인의 외화 예상액으로 생성합니다.</div>
+<div class="help">회사·법인별 설정을 Excel로 일괄 다운로드/수정한 뒤 다시 업로드할 수 있습니다. 기존 법인 데이터는 수정되며 누락된 법인 설정은 삭제하지 않습니다.</div>
+<div class="filters" style="align-items:end;gap:12px"><label class="field">법인코드<input id="entity-manual-code" placeholder="예: C001 / MC China R&amp;D Lab" maxlength="100"></label><label class="field">통화<select id="entity-manual-currency"><option value="USD">USD</option><option value="CNY">CNY</option><option value="JPY">JPY</option><option value="EUR">EUR</option><option value="AUD">AUD</option><option value="KRW">KRW</option></select></label><label class="field">아이템항번<input id="entity-manual-item" placeholder="아이템항번"></label><label class="field">청구처코드<input id="entity-manual-bill" placeholder="청구처코드"></label><label class="field">청구주기<select id="entity-manual-cycle"><option value="">기존 주기 유지 / 기본값</option><option value="monthly">매월</option><option value="quarter">분기 (3·6·9·12월)</option><option value="half">반기 (6·12월)</option><option value="year">연간 (12월)</option><option value="custom">예외월 직접 지정</option><option value="none">청구 안 함</option></select></label><label class="field hidden" id="entity-manual-custom-field">청구월<input id="entity-manual-custom-months" placeholder="예: 1,4,7,10" maxlength="40"></label><button type="button" class="btn outline" id="entity-manual-save">법인 설정 수기 저장</button></div>
+<div class="sales-group-bar"><strong>합산청구 그룹 관리</strong><div class="filters" style="margin:8px 0;align-items:end"><label class="field">대표 법인<input type="search" id="sales-group-parent-search" placeholder="법인코드·회사명 검색" autocomplete="off"><select id="sales-group-parent"></select></label><label class="field">합산 대상 법인 (여러 개 선택)<input type="search" id="sales-group-member-search" placeholder="법인코드·회사명 검색" autocomplete="off"><select id="sales-group-members" multiple size="7"></select></label><button type="button" class="btn primary" id="sales-group-save">그룹 저장</button></div><small>대표 법인을 고르면 현재 합산 대상을 표시합니다. Ctrl 키로 여러 법인 선택, 모두 해제 후 저장하면 그룹이 삭제됩니다.</small></div>
+<div class="table-wrap sales-table-wrap"><table id="sales-config-table"><thead><tr><th>법인</th><th>통화</th><th>아이템항번</th><th>청구처코드</th><th>청구주기 / 청구월</th><th>설정</th></tr></thead><tbody></tbody></table></div>
+</article></section>
+<section id="tab-annual" class="tab"><article class="panel"><div class="section-heading"><div><h2>연간 청구현황</h2><p>합산청구 대표 법인 아래 하위 법인을 펼쳐 볼 수 있습니다. 합계는 중복 계산하지 않습니다.</p></div><button id="export-btn" class="btn outline">CSV 다운로드</button></div><div class="filters"><label class="field">회사<select id="annual-client"><option value="화학">LG화학</option><option value="엔솔">에너지솔루션</option><option value="이노텍">LG이노텍</option><option value="전자">LG전자</option><option value="마그나">LG마그나</option><option value="LX판토스">LX판토스</option><option value="LX세미콘">LX세미콘</option><option value="LX인터내셔널">LX인터내셔널</option><option value="MMA">MMA</option></select></label><label class="field">연도<select id="annual-year"></select></label><label class="field">금액 구분<select id="annual-metric"><option value="total">총 청구금액</option><option value="subscription">구독료</option><option value="addon">부가서비스</option><option value="discount">할인</option><option value="special_sm">특화 SM 비용</option></select></label><label class="field">집계 기준<select id="annual-basis"><option value="invoice" selected>합산청구 기준 (트리)</option><option value="use">개별 법인 기준</option></select></label></div><div class="summary-strip"><div>연간 합계<strong id="annual-total">—</strong></div><p>통화 단위는 Monthly 원본과 같습니다. 환율 변환은 하지 않습니다.</p></div><div class="table-wrap"><table id="annual-table"><thead></thead><tbody></tbody><tfoot></tfoot></table></div></article></section>
+<section id="tab-calendar" class="tab"><article class="panel"><div class="section-heading"><div><h2>업무 캘린더</h2><p>매월·분기 반복 작업을 자동 생성합니다. 예상 일정은 직접 확인해 주세요.</p></div><div class="month-nav"><button id="prev-month" class="btn outline">‹</button><strong id="calendar-month"></strong><button id="next-month" class="btn outline">›</button></div></div><div class="calendar-grid" id="calendar-grid"></div></article><article class="panel"><h2>선택한 월의 할 일</h2><div id="calendar-tasks" class="stack"></div></article></section>
+<section id="tab-notes" class="tab"><div class="two-grid"><article class="panel"><h2>업무 메모 작성</h2><form id="note-form" class="form-stack"><input type="hidden" id="note-id"><label class="field">날짜<input type="date" id="note-day" required></label><label class="field">고객사 / 분류<select id="note-client"><option value="">공통</option><option>화학</option><option value="엔솔">에너지솔루션</option><option>이노텍</option><option>전자</option><option>마그나</option><option>LX판토스</option><option>LX세미콘</option><option>LX인터내셔널</option><option>MMA</option><option>해외</option><option>기타</option></select></label><label class="field">제목<input type="text" id="note-title" maxlength="180" required placeholder="예: 화학 12월 국내 청구 확인"></label><label class="field">내용<textarea id="note-body" rows="6" placeholder="업무 처리 내용, 주의사항, 다음달 확인사항..."></textarea></label><label class="field">상태<select id="note-status"><option value="todo">진행/대기</option><option value="done">완료</option></select></label><div class="action-row"><button class="btn outline" type="button" id="note-reset">새 메모</button><button class="btn primary" type="submit">메모 저장</button></div></form></article><article class="panel"><div class="panel-header"><div><h2>저장된 메모</h2><p>최근 작성 순으로 표시</p></div></div><div id="note-list" class="stack"></div></article></div></section>
+<section id="tab-app-settings" class="tab"><article class="panel"><div class="section-heading"><div><h2>화면 설정</h2><p>표시 모드를 선택하면 이 브라우저에 저장됩니다.</p></div></div>
+<div class="filters"><label class="field">테마<select id="ui-theme"><option value="light">라이트 모드</option><option value="dark">다크 모드</option><option value="system">시스템 설정 따름</option></select></label></div>
+<div class="help">메뉴 ‘로그 · 변경 이력’에서 Monthly 등록 및 수정 내역을 조회할 수 있습니다.</div></article></section>
+<section id="tab-history" class="tab"><div class="two-grid"><article class="panel"><h2>Monthly 등록 기록</h2><div id="import-history" class="stack"></div></article><article class="panel"><h2>금액 및 설정 변경 이력</h2><div id="change-history" class="stack"></div></article></div></section>
+
+<div id="issued-upload-modal" class="billing-modal hidden upload-dialog" role="dialog" aria-modal="true" aria-labelledby="issued-upload-title">
+  <div class="billing-modal-panel">
+    <div class="section-heading"><div><h2 id="issued-upload-title">세금계산서 발행 리스트 등록</h2><p>전 계열사 공통 발행 로그를 업로드합니다.</p></div><button type="button" class="btn outline upload-dialog-close">닫기 ×</button></div>
+      <article class="panel" style="margin:14px 0">
+   <h3>실제 세금계산서 발행 리스트 등록</h3>
+   <p class="help">전 계열사 발행 리스트를 한 번만 업로드하면 모든 계열사의 상태에 반영합니다. A=프로젝트코드 · F=청구금액 · H=청구통화 · I=고객번호 · V=처리자 · X=처리일자. 프로젝트코드 + 고객번호 + 통화 + 처리월이 일치한 법인은 완료 상태로 자동 반영합니다.</p>
+   <div class="filters" style="align-items:end;gap:10px">
+    <label class="field">발행 리스트 (.xlsx)<input type="file" id="issued-file" accept=".xlsx,.xlsm"></label>
+    <label class="field">파일 열기 암호 (있는 경우)<input type="password" id="issued-password" autocomplete="off" placeholder="암호는 저장하지 않음"></label>
+    <button type="button" class="btn outline" id="issued-refresh-btn">기존 원장 재매칭</button>
+    <button type="button" class="btn outline" id="issued-preview-btn">발행 내역 비교</button>
+    <button type="button" class="btn primary" id="issued-apply-btn" disabled>발행 내역 DB 반영</button>
+   </div>
+   <div id="issued-preview" class="hidden" style="margin-top:12px"></div>
+   <div id="issued-current" class="help" style="margin-top:12px"></div>
+  </article>
+
+  </div>
+</div>
+<div id="entity-upload-modal" class="billing-modal hidden upload-dialog" role="dialog" aria-modal="true" aria-labelledby="entity-upload-title">
+  <div class="billing-modal-panel">
+    <div class="section-heading"><div><h2 id="entity-upload-title">법인별 설정 Excel 등록/수정</h2><p>기존 법인 설정 다운로드 · 일괄 업로드 · 변경 미리보기</p></div><button type="button" class="btn outline upload-dialog-close">닫기 ×</button></div>
+    <div class="filters" style="align-items:end;gap:12px"><button type="button" class="btn outline" id="entity-template-download">법인 설정 XLSX 다운로드</button><label class="field">설정 Excel 업로드<input type="file" id="entity-upload-file" accept=".xlsx"></label><button type="button" class="btn primary" id="entity-preview-btn">등록/수정 미리보기</button></div>
+<div id="entity-bulk-preview" class="hidden"></div>
+
+  </div>
+</div>
+<section id="tab-statement" class="tab"><article class="panel stmt-panel">
+<div class="section-heading"><div><h2>법인별 청구서 생성</h2><p>직전 분기 청구서를 복사한 뒤 이번 분기 금액·사용자 목록·환율만 바꿔 저장합니다.</p></div></div>
+<section class="stmt-step"><h3><b>1</b>회사와 청구월</h3><div class="stmt-step-body">
+<div class="filters stmt-row"><label class="field">회사<select id="stmt-client"></select></label>
+<label class="field">분기 청구월<input id="stmt-month" type="month"></label>
+<div class="stmt-buttons"><button type="button" class="btn outline" id="stmt-open-sources">원본 폴더 열기</button><button type="button" class="btn outline" id="stmt-open-output">저장 폴더 열기</button><button type="button" class="btn outline" id="stmt-refresh-sources">원본 새로고침</button></div></div>
+<div id="stmt-source-status" class="subtext"></div>
+<div id="stmt-rate-status" class="help" role="status"></div>
+<div id="stmt-monthly-upload" class="filters stmt-row hidden"><label class="field">단가표가 있는 Monthly 파일<input id="stmt-monthly" type="file" accept=".xlsx,.xlsm"></label><button class="btn outline" id="stmt-rates-save">누락 단가표 등록</button></div>
+</div></section>
+<section class="stmt-step"><h3><b>2</b>청구 법인 <span id="stmt-selected-count" class="pill"></span></h3><div class="stmt-step-body">
+<div class="stmt-list-tools"><input id="stmt-entity-search" type="search" placeholder="회사명 또는 회사코드 검색" aria-label="법인 검색" autocomplete="off"><button type="button" class="btn outline" id="stmt-select-ready">원본 있는 법인 선택</button><button type="button" class="btn outline" id="stmt-select-none">선택 해제</button></div>
+<div id="stmt-entity-list" class="stmt-entity-list" role="group" aria-label="법인 선택"></div>
+</div></section>
+<section class="stmt-step"><h3><b>3</b>사용자 목록</h3><div class="stmt-step-body">
+<div class="filters stmt-row"><label class="field">사용자 목록 합본 Excel<input id="stmt-user-file" type="file" accept=".xlsx,.xlsm"></label><span id="stmt-user-files" class="subtext"></span></div>
+</div></section>
+<section class="stmt-step"><h3><b>4</b>환율</h3><div class="stmt-step-body">
+<div class="filters stmt-row stmt-fx-manual"><button type="button" class="btn outline" id="stmt-fx-fetch">오늘 환율 조회</button>
+<label class="field">통화<select id="stmt-manual-currency"><option>USD</option><option>CNY</option><option>JPY</option><option>EUR</option><option>AUD</option><option>KRW</option></select></label>
+<label class="field">환율 직접 입력<input id="stmt-manual-fx" type="number" min="0" step="any" placeholder="환율 입력"></label></div>
+<div class="filters stmt-row" id="stmt-fx-fields"></div><span id="stmt-fx-status" class="subtext"></span>
+<span class="subtext">JPY는 100엔당 고시환율을 입력합니다.</span>
+</div></section>
+<div class="stmt-save"><span id="stmt-status" role="status"></span><button class="btn primary" id="stmt-create">법인별 청구서 저장</button></div>
+<div id="stmt-saved-list" aria-live="polite"></div>
+<div class="flow-next"><button type="button" class="btn outline" id="stmt-next">다음: 매출일괄 업로드 →</button></div>
+</article></section>
+<div id="billing-detail-modal" class="billing-modal hidden" role="dialog" aria-modal="true" aria-labelledby="billing-detail-title">
+  <div class="billing-modal-panel">
+    <div class="section-heading"><div><h2 id="billing-detail-title">청구 상세내역</h2><p id="billing-detail-subtitle"></p></div><button type="button" id="billing-detail-close" class="btn outline">닫기 ×</button></div>
+    <div class="table-wrap" id="billing-detail-body"></div>
+  </div>
+</div>
+<footer>PMO Manager 2.81 · 로컬 환경 전용 · 환율 조회 시 하나은행 접속</footer></main></div><script defer src="/app.js?v=2.81"></script></body></html>
